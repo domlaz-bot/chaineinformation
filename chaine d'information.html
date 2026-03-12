@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Préparation CRPE - Technologie : L'Énergie et les Systèmes Automatisés</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f0f9ff; }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .pulse-correct { animation: pulseGreen 0.5s ease-in-out; }
+        @keyframes pulseGreen { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+        
+        .shake-wrong { animation: shakeRed 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shakeRed { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        /* Custom Drag & Drop styles */
+        .dnd-item { cursor: pointer; transition: all 0.2s; }
+        .dnd-item:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .dnd-item.selected { outline: 3px solid #3b82f6; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3); }
+        .dnd-zone { min-height: 3rem; transition: background-color 0.2s; }
+        .dnd-zone.highlight { background-color: #dbeafe; border-color: #3b82f6; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-6">
+            <h1 class="text-2xl font-bold tracking-tight">Préparation CRPE : Technologie</h1>
+            <p class="text-blue-200 mt-1 text-sm">L'énergie, ses conversions et les systèmes automatisés</p>
+        </div>
+    </header>
+
+    <!-- Main Application Container -->
+    <main class="flex-grow flex items-start justify-center p-4 sm:p-6">
+        <div id="app-container" class="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col min-h-[600px] border border-blue-100">
+            
+            <!-- Progress Bar -->
+            <div class="h-2 w-full bg-slate-100">
+                <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-500 ease-out" style="width: 0%;"></div>
+            </div>
+
+            <!-- Header Info -->
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <span id="question-counter" class="text-sm font-semibold text-blue-800 bg-blue-100 px-3 py-1 rounded-full">Question 1/10</span>
+                <span id="score-display" class="text-sm font-medium text-slate-600">Score: 0</span>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-6 sm:p-8 flex-grow flex flex-col">
+                <div id="question-area" class="fade-in flex-grow">
+                    <!-- Dynamic content injected here -->
+                </div>
+
+                <!-- Hint Area -->
+                <div id="hint-area" class="hidden mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm flex items-start fade-in">
+                    <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="hint-text"></span>
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden mt-6 p-5 rounded-xl border fade-in">
+                    <div class="flex items-center mb-2">
+                        <div id="feedback-icon" class="mr-3"></div>
+                        <h3 id="feedback-title" class="font-bold text-lg"></h3>
+                    </div>
+                    <p id="feedback-text" class="text-sm mt-2 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="bg-slate-50 border-t border-slate-100 p-4 sm:p-6 flex flex-wrap gap-4 justify-between items-center">
+                <button id="btn-hint" onclick="app.showHint()" class="text-blue-600 hover:text-blue-800 font-medium text-sm flex items-center transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    Besoin d'un indice ?
+                </button>
+                <div class="flex gap-3 w-full sm:w-auto mt-4 sm:mt-0">
+                    <button id="btn-validate" onclick="app.validate()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-sm">
+                        Valider la réponse
+                    </button>
+                    <button id="btn-next" onclick="app.next()" class="hidden w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-sm">
+                        Question suivante ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * Base de données pédagogique (basée sur les PDF fournis)
+         */
+        const questions = [
+            {
+                type: 'qcm',
+                question: "Concernant les sources d'énergie, laquelle de ces affirmations est exacte ?",
+                options: [
+                    "L'uranium et la géothermie sont des sources d'énergie renouvelables.",
+                    "L'énergie est ce qui permet d'agir : fournir de la chaleur, de la lumière, mettre en mouvement un objet.",
+                    "Le pétrole et la biomasse sont des sources d'énergie fossiles et non renouvelables.",
+                    "Les sources d'énergie non renouvelables sont produites en permanence par la nature."
+                ],
+                correctAnswer: 1,
+                hint: "Référez-vous à la définition même du mot énergie (du grec energia, force en action).",
+                feedback: "L'énergie permet de fournir un travail (chaleur, lumière, mouvement). L'uranium est non renouvelable (fissile), la biomasse est renouvelable. Les sources non renouvelables s'épuisent car nous les utilisons plus vite qu'elles ne se renouvellent."
+            },
+            {
+                type: 'dnd-categorize',
+                question: "Classez ces sources d'énergie dans la bonne catégorie (Cliquez sur un élément, puis cliquez sur sa zone de destination).",
+                items: [
+                    { id: 'i1', text: 'Charbon' },
+                    { id: 'i2', text: 'Vent' },
+                    { id: 'i3', text: 'Soleil' },
+                    { id: 'i4', text: 'Gaz naturel' },
+                    { id: 'i5', text: 'Uranium' },
+                    { id: 'i6', text: 'Eau' }
+                ],
+                categories: [
+                    { id: 'renouvelable', title: 'Renouvelables' },
+                    { id: 'non-renouvelable', title: 'Non renouvelables' }
+                ],
+                correctMapping: {
+                    'renouvelable': ['i2', 'i3', 'i6'],
+                    'non-renouvelable': ['i1', 'i4', 'i5']
+                },
+                hint: "Les sources fossiles (charbon, gaz) et fissiles (uranium) s'épuisent. Les éléments naturels inépuisables sont renouvelables.",
+                feedback: "Les sources renouvelables (vent, eau, soleil, géothermie, animaux, végétaux) sont produites en permanence. Les non renouvelables (charbon, gaz naturel, pétrole, uranium) sont en quantité limitée."
+            },
+            {
+                type: 'qcm',
+                question: "Lors du fonctionnement d'une éolienne, quelle conversion d'énergie est réalisée par le système ?",
+                options: [
+                    "Énergie électrique vers Énergie mécanique",
+                    "Énergie rayonnante vers Énergie électrique",
+                    "Énergie mécanique vers Énergie électrique",
+                    "Énergie thermique vers Énergie mécanique"
+                ],
+                correctAnswer: 2,
+                hint: "Pensez à l'énergie d'entrée (le vent qui fait tourner les pales) et l'énergie de sortie (ce qui est produit).",
+                feedback: "Une éolienne reçoit une énergie d'entrée mécanique (l'air en mouvement) et la convertit en énergie de sortie électrique grâce à sa génératrice."
+            },
+            {
+                type: 'dnd-order',
+                question: "Reconstituez l'ordre chronologique des fonctions techniques constituant la chaîne d'énergie d'un système automatisé.",
+                items: [
+                    { id: 'f1', text: 'Convertir' },
+                    { id: 'f2', text: 'Alimenter' },
+                    { id: 'f3', text: 'Transmettre' },
+                    { id: 'f4', text: 'Distribuer' }
+                ],
+                correctOrder: ['f2', 'f4', 'f1', 'f3'],
+                hint: "L'énergie doit d'abord entrer dans le système, puis être acheminée, transformée, et enfin amenée à l'endroit de l'action.",
+                feedback: "L'ordre exact est : Alimenter (ex: prise électrique) -> Distribuer (ex: interrupteur/relais) -> Convertir (ex: lampe/moteur) -> Transmettre (ex: abat-jour/engrenage). Cet enchaînement permet le passage de l'énergie d'entrée à l'effet attendu."
+            },
+            {
+                type: 'qcm',
+                question: "Comment définit-on l'efficacité énergétique d'un système technologique ?",
+                options: [
+                    "C'est la capacité d'un appareil à fonctionner sans aucune énergie électrique.",
+                    "C'est le fait qu'un appareil consomme très peu d'énergie, peu importe son résultat.",
+                    "C'est la différence entre l'énergie consommée et les pertes thermiques.",
+                    "C'est le rapport entre l'énergie restituée utilement en sortie et l'énergie consommée en entrée."
+                ],
+                correctAnswer: 3,
+                hint: "L'efficacité n'est pas qu'une question de faible consommation, il faut aussi que l'appareil remplisse bien sa fonction (ex: éclairer fort).",
+                feedback: "Il ne faut pas confondre efficacité et faible consommation. La formule est : Efficacité = Énergie utile de sortie / Énergie consommée en entrée. Un système efficace donne un maximum de résultat (ex: lumière) pour un minimum d'énergie consommée."
+            },
+            {
+                type: 'qcm',
+                question: "Pourquoi une lampe à LED (Classe A) est-elle considérée comme beaucoup plus efficace qu'une lampe à incandescence (Classe G) ?",
+                options: [
+                    "Car elle n'utilise pas d'énergie électrique en entrée.",
+                    "Car elle transforme 99% de l'énergie en lumière, avec seulement 1% de perte thermique.",
+                    "Car elle produit 95% de chaleur, ce qui réchauffe la pièce en plus de l'éclairer.",
+                    "Car sa chaîne d'information est plus rapide."
+                ],
+                correctAnswer: 1,
+                hint: "Analysez la part d'énergie 'perdue' sous forme de chaleur lors de la conversion.",
+                feedback: "La lampe à incandescence a une très mauvaise efficacité énergétique car elle subit 95% de perte en énergie thermique pour seulement 5% d'énergie lumineuse utile. À l'inverse, la LED convertit 99% de l'énergie en lumière."
+            },
+            {
+                type: 'dnd-match',
+                question: "La chaîne d'information décide des ordres. Associez chaque fonction à son composant typique dans un système automatisé.",
+                pairs: [
+                    { id: 'p1', left: 'Acquérir (un événement)', right: 'Détecteur de présence / Capteur' },
+                    { id: 'p2', left: 'Traiter (les données)', right: 'Interface programmable / Carte Arduino' },
+                    { id: 'p3', left: 'Communiquer (des ordres)', right: 'Fil électrique / Voyant' }
+                ],
+                hint: "Qui 'sent' l'environnement ? Qui 'réfléchit' ? Qui 'transmet' le message ?",
+                feedback: "Dans la chaîne d'information : l'acquisition se fait via des capteurs (grandeurs physiques), le traitement par un microprocesseur (interface programmable), et la communication achemine les ordres vers la chaîne d'énergie ou des informations vers l'utilisateur."
+            },
+            {
+                type: 'qcm',
+                question: "Dans le schéma d'un système automatisé, à quoi sert précisément le composant qui assure la fonction « Distribuer » dans la chaîne d'énergie ?",
+                options: [
+                    "À fournir l'énergie initiale au système (ex: une batterie).",
+                    "À transformer l'énergie électrique en une autre forme d'énergie.",
+                    "À laisser passer ou bloquer l'énergie sur ordre de la chaîne d'information (ex: relais, contacteur).",
+                    "À détecter la présence d'un utilisateur."
+                ],
+                correctAnswer: 2,
+                hint: "Observez le lien entre la chaîne d'information et la chaîne d'énergie. C'est à cet endroit que 'l'ordre' intervient.",
+                feedback: "La fonction Distribuer (assurée par un interrupteur, relais ou interface de puissance) reçoit l'ordre de la chaîne d'information et décide si l'énergie peut poursuivre son chemin vers le convertisseur."
+            },
+            {
+                type: 'dnd-match',
+                question: "Associez chaque objet technique à la conversion d'énergie (Entrée ➔ Sortie) qu'il réalise.",
+                pairs: [
+                    { id: 'm1', left: 'Panneau photovoltaïque', right: 'Énergie Rayonnante ➔ Électrique' },
+                    { id: 'm2', left: 'Moteur électrique', right: 'Énergie Électrique ➔ Mécanique' },
+                    { id: 'm3', left: 'Résistance électrique (four)', right: 'Énergie Électrique ➔ Thermique' },
+                    { id: 'm4', left: 'Pile ou Accumulateur', right: 'Énergie Chimique ➔ Électrique' }
+                ],
+                hint: "Pensez à ce qui entre dans l'objet pour le faire fonctionner, et ce qu'il produit utilement.",
+                feedback: "Les convertisseurs changent la forme de l'énergie. Le panneau solaire utilise le rayonnement solaire, le moteur crée du mouvement, la résistance produit de la chaleur (Effet Joule), et la pile utilise une réaction chimique."
+            },
+            {
+                type: 'qcm',
+                question: "Si l'on résume la structure d'un système automatisé, quelle est la relation fondamentale entre ses deux chaînes principales ?",
+                options: [
+                    "La chaîne d'énergie commande la chaîne d'information.",
+                    "La chaîne d'information fait l'acquisition de l'énergie et la chaîne d'énergie la traite.",
+                    "Elles sont totalement indépendantes l'une de l'autre.",
+                    "La chaîne d'information capte des événements et donne des ordres à la chaîne d'énergie pour exécuter une action."
+                ],
+                correctAnswer: 3,
+                hint: "L'une joue le rôle du 'cerveau' (décision) et l'autre joue le rôle des 'muscles' (action).",
+                feedback: "C'est le principe de base de l'automatisme : la chaîne d'information (le cerveau) acquiert, traite et communique des ordres à la chaîne d'énergie (les muscles) qui va alimenter, distribuer, convertir et transmettre l'énergie pour obtenir l'action souhaitée."
+            }
+        ];
+
+        /**
+         * Logique de l'application
+         */
+        const app = {
+            currentIndex: 0,
+            score: 0,
+            userAnswer: null, // Stocke la réponse en cours
+            selectedDragItem: null, // Pour le système de Cliquer-Placer
+
+            init() {
+                this.renderQuestion();
+            },
+
+            renderQuestion() {
+                // Reset state
+                this.userAnswer = null;
+                this.selectedDragItem = null;
+                
+                const q = questions[this.currentIndex];
+                const area = document.getElementById('question-area');
+                
+                // Update UI elements
+                document.getElementById('question-counter').textContent = `Question ${this.currentIndex + 1}/${questions.length}`;
+                document.getElementById('progress-bar').style.width = `${((this.currentIndex) / questions.length) * 100}%`;
+                document.getElementById('hint-area').classList.add('hidden');
+                document.getElementById('feedback-area').classList.add('hidden');
+                document.getElementById('feedback-area').classList.remove('bg-green-50', 'bg-red-50', 'border-green-200', 'border-red-200');
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-validate').classList.remove('hidden');
+                document.getElementById('btn-validate').disabled = true; // Disabled until answered
+                document.getElementById('btn-validate').classList.add('opacity-50', 'cursor-not-allowed');
+
+                // Generate HTML based on question type
+                let html = `<h2 class="text-xl font-bold text-blue-900 mb-6">${q.question}</h2>`;
+
+                if (q.type === 'qcm') {
+                    html += `<div class="space-y-3">`;
+                    q.options.forEach((opt, index) => {
+                        html += `
+                            <label class="qcm-option flex items-center p-4 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50 transition-colors">
+                                <input type="radio" name="qcm" value="${index}" class="w-5 h-5 text-blue-600 border-slate-300 focus:ring-blue-500" onchange="app.selectQcm(${index}, this)">
+                                <span class="ml-3 text-slate-700">${opt}</span>
+                            </label>
+                        `;
+                    });
+                    html += `</div>`;
+                } 
+                else if (q.type.startsWith('dnd')) {
+                    html += this.renderDnD(q);
+                }
+
+                area.innerHTML = html;
+                
+                // Re-bind click events for DnD
+                if (q.type.startsWith('dnd')) {
+                    this.bindDnDEvents();
+                }
+            },
+
+            renderDnD(q) {
+                let html = `<div class="bg-blue-50 p-4 rounded-lg text-sm text-blue-800 mb-4 border border-blue-100 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                    <strong>Mode d'emploi :</strong>&nbsp;Cliquez sur une étiquette grise, puis cliquez sur la zone pointillée cible pour l'y placer.
+                </div>`;
+
+                let itemsHtml = `<div id="dnd-pool" class="flex flex-wrap gap-2 mb-8 p-4 bg-slate-100 rounded-xl min-h-[60px] border border-slate-200 shadow-inner">`;
+                
+                // Shuffle items for display
+                let allItems = [];
+                if(q.type === 'dnd-categorize' || q.type === 'dnd-order') allItems = [...q.items];
+                if(q.type === 'dnd-match') allItems = q.pairs.map(p => ({id: p.id, text: p.right}));
+                
+                // Simple shuffle
+                allItems.sort(() => Math.random() - 0.5).forEach(item => {
+                    itemsHtml += `<div class="dnd-item bg-white border border-slate-300 shadow-sm rounded-md px-4 py-2 text-sm font-medium text-slate-700 select-none" data-id="${item.id}">${item.text}</div>`;
+                });
+                itemsHtml += `</div>`;
+                html += itemsHtml;
+
+                if (q.type === 'dnd-categorize') {
+                    html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+                    q.categories.forEach(cat => {
+                        html += `
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <div class="bg-blue-100 text-blue-900 font-bold px-4 py-2 text-center border-b border-blue-200">${cat.title}</div>
+                            <div class="dnd-zone p-4 flex flex-wrap gap-2" data-zone="${cat.id}"></div>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                } 
+                else if (q.type === 'dnd-order') {
+                    html += `<div class="flex flex-col md:flex-row gap-2 justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="font-bold text-slate-500 mb-2 md:mb-0">Début</div>`;
+                    for(let i=0; i<q.items.length; i++) {
+                        html += `<div class="dnd-zone flex-1 w-full border-2 border-dashed border-slate-300 rounded-lg min-h-[50px] flex items-center justify-center p-2 relative" data-zone="slot${i}">
+                            <span class="absolute text-slate-300 text-xs font-bold pointer-events-none">${i+1}</span>
+                        </div>`;
+                        if(i < q.items.length - 1) html += `<div class="text-blue-400 rotate-90 md:rotate-0">➔</div>`;
+                    }
+                    html += `<div class="font-bold text-slate-500 mt-2 md:mt-0">Fin</div></div>`;
+                }
+                else if (q.type === 'dnd-match') {
+                    html += `<div class="space-y-2">`;
+                    q.pairs.forEach((pair, index) => {
+                        html += `
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 shadow-sm">
+                            <div class="sm:w-1/2 bg-blue-50 text-blue-900 font-medium px-4 py-3 rounded border border-blue-100">${pair.left}</div>
+                            <div class="hidden sm:block text-slate-400">➔</div>
+                            <div class="dnd-zone sm:w-1/2 border-2 border-dashed border-slate-300 rounded min-h-[46px] flex items-center justify-center p-1 relative bg-slate-50" data-zone="${pair.id}">
+                                <span class="absolute text-slate-300 text-xs font-medium pointer-events-none">Placer ici</span>
+                            </div>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                return html;
+            },
+
+            bindDnDEvents() {
+                const items = document.querySelectorAll('.dnd-item');
+                const zones = document.querySelectorAll('.dnd-zone, #dnd-pool');
+
+                items.forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        e.stopPropagation(); // Prevent zone click
+                        
+                        // If clicking an already selected item, deselect it
+                        if(this.selectedDragItem === item) {
+                            item.classList.remove('selected');
+                            this.selectedDragItem = null;
+                            this.removeHighlightZones();
+                            return;
+                        }
+
+                        // Select new item
+                        if(this.selectedDragItem) this.selectedDragItem.classList.remove('selected');
+                        this.selectedDragItem = item;
+                        item.classList.add('selected');
+                        
+                        // Highlight valid zones based on limits
+                        this.highlightAvailableZones();
+                    });
+                });
+
+                zones.forEach(zone => {
+                    zone.addEventListener('click', () => {
+                        if (this.selectedDragItem) {
+                            const qType = questions[this.currentIndex].type;
+                            
+                            // Check capacity limits (except pool and categorize which accept multiple)
+                            if (zone.id !== 'dnd-pool' && qType !== 'dnd-categorize' && zone.children.length > 1) {
+                                // Zone already has an item (length > 1 because of the absolute placeholder span)
+                                // Swap logic : move existing item back to pool
+                                const existingItem = zone.querySelector('.dnd-item');
+                                if(existingItem) document.getElementById('dnd-pool').appendChild(existingItem);
+                            }
+
+                            // Move item
+                            zone.appendChild(this.selectedDragItem);
+                            
+                            // Clean up selection state
+                            this.selectedDragItem.classList.remove('selected');
+                            this.selectedDragItem = null;
+                            this.removeHighlightZones();
+                            this.checkDnDCompleteness();
+                        } else if (zone.id !== 'dnd-pool') {
+                            // If clicking a zone without selection, and it has an item, send item back to pool
+                            const item = zone.querySelector('.dnd-item');
+                            if(item) {
+                                document.getElementById('dnd-pool').appendChild(item);
+                                this.checkDnDCompleteness();
+                            }
+                        }
+                    });
+                });
+            },
+
+            highlightAvailableZones() {
+                const qType = questions[this.currentIndex].type;
+                const zones = document.querySelectorAll('.dnd-zone');
+                zones.forEach(zone => {
+                    // Only highlight empty zones for order/match, or all for categorize
+                    if(qType === 'dnd-categorize' || zone.querySelectorAll('.dnd-item').length === 0) {
+                        zone.classList.add('highlight');
+                    }
+                });
+                document.getElementById('dnd-pool').classList.add('highlight');
+            },
+
+            removeHighlightZones() {
+                document.querySelectorAll('.highlight').forEach(el => el.classList.remove('highlight'));
+            },
+
+            checkDnDCompleteness() {
+                const pool = document.getElementById('dnd-pool');
+                const btn = document.getElementById('btn-validate');
+                // Si la réserve est vide, on peut valider
+                if (pool.querySelectorAll('.dnd-item').length === 0) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            },
+
+            selectQcm(index, radioElement) {
+                this.userAnswer = index;
+                
+                // Visual feedback for selection
+                document.querySelectorAll('.qcm-option').forEach(el => {
+                    el.classList.remove('border-blue-500', 'bg-blue-50', 'ring-2', 'ring-blue-200');
+                });
+                const parentLabel = radioElement.closest('label');
+                parentLabel.classList.add('border-blue-500', 'bg-blue-50', 'ring-2', 'ring-blue-200');
+
+                // Enable Validate button
+                const btn = document.getElementById('btn-validate');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            },
+
+            showHint() {
+                const hintArea = document.getElementById('hint-area');
+                document.getElementById('hint-text').textContent = questions[this.currentIndex].hint;
+                hintArea.classList.remove('hidden');
+            },
+
+            validate() {
+                const q = questions[this.currentIndex];
+                let isCorrect = false;
+
+                if (q.type === 'qcm') {
+                    isCorrect = (this.userAnswer === q.correctAnswer);
+                } 
+                else if (q.type === 'dnd-categorize') {
+                    isCorrect = true;
+                    // Check logic
+                    for (const [zoneId, expectedItems] of Object.entries(q.correctMapping)) {
+                        const zone = document.querySelector(`.dnd-zone[data-zone="${zoneId}"]`);
+                        const itemsInZone = Array.from(zone.querySelectorAll('.dnd-item')).map(el => el.dataset.id);
+                        
+                        // Verify length and content
+                        if (itemsInZone.length !== expectedItems.length) { isCorrect = false; break; }
+                        for(let id of itemsInZone) {
+                            if(!expectedItems.includes(id)) { isCorrect = false; break; }
+                        }
+                    }
+                }
+                else if (q.type === 'dnd-order') {
+                    isCorrect = true;
+                    for (let i = 0; i < q.correctOrder.length; i++) {
+                        const zone = document.querySelector(`.dnd-zone[data-zone="slot${i}"]`);
+                        const item = zone.querySelector('.dnd-item');
+                        if (!item || item.dataset.id !== q.correctOrder[i]) {
+                            isCorrect = false; break;
+                        }
+                    }
+                }
+                else if (q.type === 'dnd-match') {
+                    isCorrect = true;
+                    q.pairs.forEach(pair => {
+                        const zone = document.querySelector(`.dnd-zone[data-zone="${pair.id}"]`);
+                        const item = zone.querySelector('.dnd-item');
+                        // Since items from pairs use pair.id as dataset id
+                        if (!item || item.dataset.id !== pair.id) {
+                            isCorrect = false;
+                        }
+                    });
+                }
+
+                // Lock interface
+                if(q.type === 'qcm') {
+                    document.querySelectorAll('input[type="radio"]').forEach(el => el.disabled = true);
+                } else {
+                    document.querySelectorAll('.dnd-item, .dnd-zone').forEach(el => {
+                        el.style.pointerEvents = 'none';
+                    });
+                }
+
+                this.showFeedback(isCorrect, q.feedback);
+                
+                if(isCorrect) {
+                    this.score++;
+                    document.getElementById('score-display').textContent = `Score: ${this.score}`;
+                }
+
+                // Toggle Buttons
+                document.getElementById('btn-validate').classList.add('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-hint').classList.add('hidden');
+            },
+
+            showFeedback(isCorrect, text) {
+                const area = document.getElementById('feedback-area');
+                const title = document.getElementById('feedback-title');
+                const textEl = document.getElementById('feedback-text');
+                const iconContainer = document.getElementById('feedback-icon');
+
+                area.classList.remove('hidden', 'bg-green-50', 'bg-red-50', 'border-green-200', 'border-red-200');
+                
+                if (isCorrect) {
+                    area.classList.add('bg-green-50', 'border-green-200');
+                    area.classList.add('pulse-correct');
+                    title.textContent = "Excellente réponse !";
+                    title.className = "font-bold text-lg text-green-800";
+                    textEl.className = "text-sm mt-2 leading-relaxed text-green-900";
+                    iconContainer.innerHTML = `<svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                } else {
+                    area.classList.add('bg-red-50', 'border-red-200');
+                    area.classList.add('shake-wrong');
+                    title.textContent = "Pas tout à fait...";
+                    title.className = "font-bold text-lg text-red-800";
+                    textEl.className = "text-sm mt-2 leading-relaxed text-red-900";
+                    iconContainer.innerHTML = `<svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                }
+                
+                textEl.innerHTML = `<strong>Apport de connaissances :</strong> ${text}`;
+                
+                // Retirer l'animation après son exécution pour qu'elle puisse rejouer
+                setTimeout(() => {
+                    area.classList.remove('pulse-correct', 'shake-wrong');
+                }, 600);
+            },
+
+            next() {
+                this.currentIndex++;
+                if (this.currentIndex < questions.length) {
+                    document.getElementById('btn-hint').classList.remove('hidden');
+                    this.renderQuestion();
+                } else {
+                    this.showEndScreen();
+                }
+            },
+
+            showEndScreen() {
+                document.getElementById('progress-bar').style.width = '100%';
+                document.getElementById('question-counter').textContent = "Terminé";
+                
+                let message = "";
+                if(this.score >= 8) message = "Félicitations ! Vous avez acquis les fondamentaux sur l'énergie et les systèmes automatisés pour le CRPE.";
+                else if (this.score >= 5) message = "Bon travail, mais quelques révisions sur les documents officiels vous seront utiles.";
+                else message = "Il est recommandé de relire attentivement vos fiches de connaissances sur la technologie.";
+
+                document.getElementById('question-area').innerHTML = `
+                    <div class="text-center py-10 fade-in">
+                        <svg class="w-20 h-20 mx-auto text-blue-500 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        <h2 class="text-3xl font-bold text-blue-900 mb-2">Entraînement terminé</h2>
+                        <p class="text-xl text-slate-600 mb-6">Votre score final : <span class="font-bold text-blue-600">${this.score} / ${questions.length}</span></p>
+                        <p class="text-md text-slate-500 max-w-lg mx-auto bg-slate-50 p-4 rounded-lg border border-slate-200">${message}</p>
+                    </div>
+                `;
+                
+                document.getElementById('feedback-area').classList.add('hidden');
+                document.getElementById('hint-area').classList.add('hidden');
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-validate').classList.add('hidden');
+                document.getElementById('btn-hint').classList.add('hidden');
+
+                // Add restart button
+                const restartBtn = document.createElement('button');
+                restartBtn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors mx-auto block mt-6";
+                restartBtn.textContent = "Recommencer l'entraînement";
+                restartBtn.onclick = () => {
+                    this.currentIndex = 0;
+                    this.score = 0;
+                    document.getElementById('score-display').textContent = `Score: 0`;
+                    document.getElementById('btn-hint').classList.remove('hidden');
+                    this.init();
+                };
+                document.getElementById('question-area').appendChild(restartBtn);
+            }
+        };
+
+        // Exposition globale pour les appels onclick depuis le HTML
+        window.app = app;
+
+        // Lancement de l'application
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
