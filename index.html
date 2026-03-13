@@ -20,11 +20,13 @@
         @keyframes shakeRed { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
 
         /* Custom Drag & Drop styles */
-        .dnd-item { cursor: pointer; transition: all 0.2s; }
+        .dnd-item { cursor: grab; transition: all 0.2s; }
+        .dnd-item:active { cursor: grabbing; }
+        .dnd-item.dragging { opacity: 0.5; transform: scale(0.95); }
         .dnd-item:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
         .dnd-item.selected { outline: 3px solid #3b82f6; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3); }
         .dnd-zone { min-height: 3rem; transition: background-color 0.2s; }
-        .dnd-zone.highlight { background-color: #dbeafe; border-color: #3b82f6; }
+        .dnd-zone.highlight, .dnd-zone.drag-over { background-color: #dbeafe; border-color: #3b82f6; }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -296,8 +298,8 @@
 
             renderDnD(q) {
                 let html = `<div class="bg-blue-50 p-4 rounded-lg text-sm text-blue-800 mb-4 border border-blue-100 flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
-                    <strong>Mode d'emploi :</strong>&nbsp;Cliquez sur une étiquette grise, puis cliquez sur la zone pointillée cible pour l'y placer.
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path></svg>
+                    <strong>Mode d'emploi :</strong>&nbsp;Glissez-déposez les étiquettes dans les zones correspondantes (ou cliquez sur l'étiquette puis sur la zone cible).
                 </div>`;
 
                 let itemsHtml = `<div id="dnd-pool" class="flex flex-wrap gap-2 mb-8 p-4 bg-slate-100 rounded-xl min-h-[60px] border border-slate-200 shadow-inner">`;
@@ -309,7 +311,7 @@
                 
                 // Simple shuffle
                 allItems.sort(() => Math.random() - 0.5).forEach(item => {
-                    itemsHtml += `<div class="dnd-item bg-white border border-slate-300 shadow-sm rounded-md px-4 py-2 text-sm font-medium text-slate-700 select-none" data-id="${item.id}">${item.text}</div>`;
+                    itemsHtml += `<div class="dnd-item bg-white border border-slate-300 shadow-sm rounded-md px-4 py-2 text-sm font-medium text-slate-700 select-none" draggable="true" data-id="${item.id}">${item.text}</div>`;
                 });
                 itemsHtml += `</div>`;
                 html += itemsHtml;
@@ -359,6 +361,7 @@
                 const zones = document.querySelectorAll('.dnd-zone, #dnd-pool');
 
                 items.forEach(item => {
+                    // Click events (Fallback for mobile/accessibility)
                     item.addEventListener('click', (e) => {
                         e.stopPropagation(); // Prevent zone click
                         
@@ -378,29 +381,30 @@
                         // Highlight valid zones based on limits
                         this.highlightAvailableZones();
                     });
+
+                    // Native Drag & Drop events
+                    item.addEventListener('dragstart', (e) => {
+                        this.selectedDragItem = item; // Keep sync with click logic
+                        item.classList.add('dragging');
+                        e.dataTransfer.setData('text/plain', item.dataset.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        this.highlightAvailableZones();
+                    });
+
+                    item.addEventListener('dragend', () => {
+                        item.classList.remove('dragging');
+                        item.classList.remove('selected');
+                        this.selectedDragItem = null;
+                        this.removeHighlightZones();
+                        this.checkDnDCompleteness();
+                    });
                 });
 
                 zones.forEach(zone => {
+                    // Click Drop (Fallback)
                     zone.addEventListener('click', () => {
                         if (this.selectedDragItem) {
-                            const qType = questions[this.currentIndex].type;
-                            
-                            // Check capacity limits (except pool and categorize which accept multiple)
-                            if (zone.id !== 'dnd-pool' && qType !== 'dnd-categorize' && zone.children.length > 1) {
-                                // Zone already has an item (length > 1 because of the absolute placeholder span)
-                                // Swap logic : move existing item back to pool
-                                const existingItem = zone.querySelector('.dnd-item');
-                                if(existingItem) document.getElementById('dnd-pool').appendChild(existingItem);
-                            }
-
-                            // Move item
-                            zone.appendChild(this.selectedDragItem);
-                            
-                            // Clean up selection state
-                            this.selectedDragItem.classList.remove('selected');
-                            this.selectedDragItem = null;
-                            this.removeHighlightZones();
-                            this.checkDnDCompleteness();
+                            this.handleDropAction(this.selectedDragItem, zone);
                         } else if (zone.id !== 'dnd-pool') {
                             // If clicking a zone without selection, and it has an item, send item back to pool
                             const item = zone.querySelector('.dnd-item');
@@ -410,7 +414,58 @@
                             }
                         }
                     });
+
+                    // Native Drag & Drop Drop
+                    zone.addEventListener('dragover', (e) => {
+                        e.preventDefault(); // Necessary to allow dropping
+                        e.dataTransfer.dropEffect = 'move';
+                    });
+
+                    zone.addEventListener('dragenter', (e) => {
+                        e.preventDefault();
+                        if(zone.classList.contains('highlight')) {
+                            zone.classList.add('drag-over');
+                        }
+                    });
+
+                    zone.addEventListener('dragleave', () => {
+                        zone.classList.remove('drag-over');
+                    });
+
+                    zone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        zone.classList.remove('drag-over');
+                        const id = e.dataTransfer.getData('text/plain');
+                        const draggedElement = document.querySelector(`.dnd-item[data-id="${id}"]`);
+                        
+                        if (draggedElement) {
+                            this.handleDropAction(draggedElement, zone);
+                        }
+                    });
                 });
+            },
+
+            handleDropAction(itemElement, zone) {
+                const qType = questions[this.currentIndex].type;
+                
+                // Check capacity limits (except pool and categorize which accept multiple)
+                if (zone.id !== 'dnd-pool' && qType !== 'dnd-categorize' && zone.querySelectorAll('.dnd-item').length >= 1) {
+                    // Zone already has an item
+                    // Swap logic : move existing item back to pool
+                    const existingItem = zone.querySelector('.dnd-item');
+                    if(existingItem && existingItem !== itemElement) {
+                        document.getElementById('dnd-pool').appendChild(existingItem);
+                    }
+                }
+
+                // Move item
+                zone.appendChild(itemElement);
+                
+                // Clean up selection state
+                itemElement.classList.remove('selected');
+                this.selectedDragItem = null;
+                this.removeHighlightZones();
+                this.checkDnDCompleteness();
             },
 
             highlightAvailableZones() {
